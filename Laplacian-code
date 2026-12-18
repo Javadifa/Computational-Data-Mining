@@ -1,0 +1,71 @@
+"""
+Spectral analysis of the graph Laplacian for two 5-node complete clusters
+joined by one weak edge (weight 0.01) between nodes 4 and 5.
+"""
+
+from itertools import combinations
+
+import numpy as np
+
+
+NUM_NODES = 10
+CLUSTER_SIZE = 5
+INTRA_CLUSTER_WEIGHT = 1.0
+BRIDGE_EDGE = (4, 5, 0.4)
+ZERO_TOLERANCE = 1e-10
+
+
+def build_complete_cluster_edges(nodes, weight):
+    """Return all undirected edges of a complete graph over the given nodes."""
+    return [(i, j, weight) for i, j in combinations(nodes, 2)]
+
+
+def build_adjacency_matrix(edges, n_nodes):
+    """Build a symmetric weighted adjacency matrix from an edge list."""
+    W = np.zeros((n_nodes, n_nodes))
+    for i, j, weight in edges:
+        W[i, j] = weight
+        W[j, i] = weight
+    return W
+
+
+def combinatorial_laplacian(W):
+    """Return the combinatorial Laplacian L = D - W."""
+    degree = np.diag(W.sum(axis=1))
+    return degree - W
+
+
+def analyze_laplacian(L, tol=ZERO_TOLERANCE):
+    """Print the spectral properties of a graph Laplacian and return its eigenvalues."""
+    eigenvalues = np.linalg.eigvalsh(L)
+    num_zero = int(np.sum(np.abs(eigenvalues) < tol))
+    ones_in_null_space = np.allclose(L @ np.ones(L.shape[0]), 0)
+
+    print(f"Eigenvalues: {np.round(eigenvalues, 4)}")
+    print(f"Number of zero eigenvalues: {num_zero}")
+    print(f"L @ 1 = 0: {ones_in_null_space}")
+    print(f"Smallest eigenvalue: {eigenvalues.min():.6f}")
+
+    if len(eigenvalues) > 1:
+        print(f"Fiedler value: {eigenvalues[1]:.6f}")
+
+    return eigenvalues
+
+
+def main():
+    cluster_a = build_complete_cluster_edges(range(0, CLUSTER_SIZE), INTRA_CLUSTER_WEIGHT)
+    cluster_b = build_complete_cluster_edges(
+        range(CLUSTER_SIZE, 2 * CLUSTER_SIZE), INTRA_CLUSTER_WEIGHT
+    )
+
+    edges = cluster_a + cluster_b + [BRIDGE_EDGE]
+    W = build_adjacency_matrix(edges, NUM_NODES)
+    L = combinatorial_laplacian(W)
+
+    print(f"Bridge edge: nodes {BRIDGE_EDGE[0]} and {BRIDGE_EDGE[1]}, weight {BRIDGE_EDGE[2]}")
+    print("-" * 60)
+    analyze_laplacian(L)
+
+
+if __name__ == "__main__":
+    main()
